@@ -58,7 +58,7 @@
 
 <h2>How to decode Base64 back to text</h2>
 <p>Decoding is the same tool in reverse. Paste the Base64 string into the <a href="https://basr.me/tools/base64-encoder-decoder.html">Base64 Encoder / Decoder</a>, click <strong>Decode</strong>, and the original text appears. Paste <code>SGVsbG8sIFdvcmxkIQ==</code> and you get <code>Hello, World!</code> back.</p>
-<p>A decoder needs well-formed input, and three things commonly go wrong. First, missing padding: some systems strip the trailing = signs — add them back until the length is a multiple of 4. Third, the wrong variant: if the string contains - and _ instead of + and /, it is Base64URL, and a standard decoder may reject it. Swap - back to + and _ back to / before decoding.</p>
+<p>A decoder needs well-formed input, and three things commonly go wrong. First, missing padding: some systems strip the trailing = signs — add them back until the length is a multiple of 4. Second, the wrong variant: if the string contains - and _ instead of + and /, it is Base64URL, and a standard decoder may reject it. Swap - back to + and _ back to / before decoding.</p>
 
 <h2>Base64 examples: what common text looks like encoded</h2>
 <p>Short inputs show the padding rules: 1 byte in gives == padding, 2 bytes give =, and 3 bytes give none.</p>
