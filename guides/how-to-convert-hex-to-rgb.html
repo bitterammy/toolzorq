@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How to Convert HEX to RGB — and RGB Back to HEX, Step by Step | TOOLZORQ Guides</title>
+<meta name="description" content="How to convert HEX to RGB by hand: the pair-by-pair formula, worked examples, 3-digit and 8-digit codes, RGB back to HEX, and CSS, JavaScript and Python.">
+<link rel="canonical" href="https://basr.me/guides/how-to-convert-hex-to-rgb.html">
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.7; color: #1a1a1a; max-width: 720px; margin: 0 auto; padding: 24px 20px 48px; }
+  h1 { line-height: 1.3; }
+  h2 { margin-top: 32px; }
+  h3 { margin-top: 24px; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+  th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; }
+  th { background: #f2f6fb; }
+  code { background: #f2f2f2; padding: 1px 5px; border-radius: 4px; font-size: 0.92em; }
+  pre { background: #f2f2f2; padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 0.92em; }
+  pre code { background: none; padding: 0; }
+  .tip { background: #f2f6fb; border-left: 4px solid #3b7dd8; padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .answer { background: #f6fbf2; border-left: 4px solid #4a9e4d; padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .warn { background: #fdf6ec; border-left: 4px solid #d8a03b; padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  footer { margin-top: 40px; font-size: 14px; color: #666; border-top: 1px solid #ddd; padding-top: 16px; }
+  a { color: #1a56a0; }
+</style>
+</head>
+<body>
+<p><a href="https://basr.me/">← All TOOLZORQ tools</a> · <a href="https://basr.me/guides/">More guides</a></p>
+
+<h1>How to Convert HEX to RGB — and RGB Back to HEX, Step by Step</h1>
+<p style="color:#666;font-size:14px;">1 December 2026</p>
+
+<div class="answer">
+<p><strong>Short answer:</strong> Split the HEX code into three pairs — red, green and blue — and turn each pair into a number from 0 to 255. <code>#1DB954</code> splits into 1D, B9 and 54, giving <code>rgb(29, 185, 84)</code>. Each pair is first digit × 16 + second digit, with A to F worth 10 to 15.</p>
+</div>
+
+<p>A designer hands you <code>#FF6B35</code> and asks for the same orange in an app that only accepts RGB. HEX and RGB are not two different colours — they are two ways of writing the exact same colour, and converting between them is simple arithmetic once you know the rule. This guide shows the rule with real colours, covers the shorthand and transparency forms, and ends with the code for CSS, JavaScript and Python.</p>
+
+<h2>What is a HEX colour code?</h2>
+<p>A HEX colour code is a colour written in hexadecimal, the base-16 number system. It starts with a <code>#</code> followed by six characters: two for red, two for green and two for blue. The code <code>#FF6B35</code> is a warm orange — FF for red, 6B for green, 35 for blue. The <code>#</code> is only a marker; drop it before doing the maths.</p>
+<p>Hexadecimal uses sixteen symbols: the digits 0 to 9, then the letters A to F, where A means 10, B means 11, C means 12, D means 13, E means 14 and F means 15. Two hexadecimal digits can represent any number from 0 to 255 — exactly the range one colour channel needs. Case does not matter: <code>#ff6b35</code> and <code>#FF6B35</code> are the same colour.</p>
+
+<h2>What is an RGB colour value?</h2>
+<p>RGB stands for red, green and blue — the three colours of light that screens mix to make every colour you see. An RGB value is three numbers, each from 0 to 255, inside <code>rgb()</code>: <code>rgb(255, 107, 53)</code> is the same warm orange as <code>#FF6B35</code>. 0 means none of that light; 255 means full strength. Black is <code>rgb(0, 0, 0)</code> because all three lights are off, and white is <code>rgb(255, 255, 255)</code> because all three are fully on. One channel is a single byte, holding 256 values, 0 to 255 — which is why HEX and RGB line up so cleanly.</p>
+
+<h2>What is the formula for converting HEX to RGB?</h2>
+<p>For each pair, multiply the first digit by 16 and add the second; A to F count as 10 to 15. So a pair XY is worth X × 16 + Y.</p>
+<p>This works because hexadecimal is base 16: the left digit is the "sixteens" column and the right digit the "ones" column, as in decimal 53 = 5 × 10 + 3. Shortcuts: FF is always 255, and a pair ending in 0, such as 50, is the first digit times 16 — so 50 is 80.</p>
+
+<h2>How do I convert HEX to RGB step by step?</h2>
+<p>Take <code>#1DB954</code>, the green used by Spotify.</p>
+<p><strong>Step 1:</strong> drop the <code>#</code> and split the six characters into three pairs: <code>1D</code> (red), <code>B9</code> (green), <code>54</code> (blue).</p>
+<p><strong>Step 2:</strong> convert red, <code>1D</code>: D is 13, so 1 × 16 + 13 = 29.</p>
+<p><strong>Step 3:</strong> convert green, <code>B9</code>: B is 11, so 11 × 16 + 9 = 185.</p>
+<p><strong>Step 4:</strong> convert blue, <code>54</code>: 5 × 16 + 4 = 84.</p>
+<p><strong>Step 5:</strong> write the three numbers in order: <code>rgb(29, 185, 84)</code>. That is the whole method.</p>
+
+<h2>What are some worked HEX to RGB examples?</h2>
+<p>More conversions, checked by calculation. The edge cases: <code>#000000</code> is black, <code>rgb(0, 0, 0)</code>, and <code>#FFFFFF</code> is white, <code>rgb(255, 255, 255)</code>.</p>
+<table>
+<tr><th>HEX</th><th>Pairs</th><th>RGB</th></tr>
+<tr><td>#FF6B35</td><td>FF, 6B, 35</td><td>rgb(255, 107, 53)</td></tr>
+<tr><td>#4CAF50</td><td>4C, AF, 50</td><td>rgb(76, 175, 80)</td></tr>
+<tr><td>#3498DB</td><td>34, 98, DB</td><td>rgb(52, 152, 219)</td></tr>
+<tr><td>#FFD700</td><td>FF, D7, 00</td><td>rgb(255, 215, 0)</td></tr>
+<tr><td>#800080</td><td>80, 00, 80</td><td>rgb(128, 0, 128)</td></tr>
+<tr><td>#F4A460</td><td>F4, A4, 60</td><td>rgb(244, 164, 96)</td></tr>
+<tr><td>#2E4057</td><td>2E, 40, 57</td><td>rgb(46, 64, 87)</td></tr>
+<tr><td>#FF5733</td><td>FF, 57, 33</td><td>rgb(255, 87, 51)</td></tr>
+</table>
+
+<h2>How do I convert a 3-digit HEX code to RGB?</h2>
+<p>Some codes have only three digits, such as <code>#3A7</code>. This is shorthand: each digit is doubled, so <code>#3A7</code> becomes <code>#33AA77</code>. Convert it as before: 33 is 3 × 16 + 3 = 51, AA is 10 × 16 + 10 = 170, and 77 is 7 × 16 + 7 = 119, giving <code>rgb(51, 170, 119)</code>.</p>
+<p>Shorthand only works when each pair has two identical digits. <code>#F00</code> doubles to <code>#FF0000</code>, pure red, <code>rgb(255, 0, 0)</code>. <code>#ABC</code> doubles to <code>#AABBCC</code>: AA = 170, BB = 187 and CC = 204, giving <code>rgb(170, 187, 204)</code>. <code>#1DB954</code> has no shorthand form — its pairs are not doubled digits.</p>
+<div class="tip">
+<p><strong>Tip:</strong> double each digit — do not add a zero. <code>#3A7</code> is <code>#33AA77</code>, not <code>#30A070</code>.</p>
+</div>
+
+<h2>What about 8-digit HEX codes with transparency?</h2>
+<p>Modern CSS also accepts eight-digit HEX codes, where the last two digits describe the alpha channel — opacity. The format is <code>#RRGGBBAA</code>: the first six digits are the colour, and the last two are the transparency, from 00 (fully transparent) to FF (fully opaque). Convert the alpha pair to a number from 0 to 255 and divide by 255 to get a decimal from 0 to 1.</p>
+<p>For example, <code>#1DB95480</code> is Spotify green at half opacity: the colour is <code>rgb(29, 185, 84)</code>, and the alpha pair 80 is 8 × 16 = 128, so the opacity is 128 ÷ 255, about 0.50 — in CSS, <code>rgba(29, 185, 84, 0.5)</code>. A code ending in 00 is fully transparent, and one ending in FF is fully opaque, the same as the six-digit version.</p>
+
+<h2>How do I convert RGB back to HEX?</h2>
+<p>Converting the other way round uses division by 16 instead of multiplication. For each RGB number, divide by 16. The whole-number part of the answer — the quotient — becomes the first HEX digit, and the remainder becomes the second. The digits 10 to 15 are written as A to F.</p>
+<p>Take <code>rgb(29, 185, 84)</code>. Red: 29 ÷ 16 = 1 remainder 13, so 1D. Green: 185 ÷ 16 = 11 remainder 9, so B9. Blue: 84 ÷ 16 = 5 remainder 4, so 54. Join them: <code>#1DB954</code>.</p>
+<p>One more, checked by calculation: <code>rgb(52, 152, 219)</code> is 34, 98 and DB — <code>#3498DB</code> — because 52 ÷ 16 = 3 remainder 4, 152 ÷ 16 = 9 remainder 8, and 219 ÷ 16 = 13 remainder 11. Always write two digits per channel: add a leading zero below 16 (5 becomes 05), and remember 0 is 00 and 255 is FF.</p>
+
+<h2>How do I convert HEX to RGB in CSS?</h2>
+<p>In CSS you rarely need to convert at all: the stylesheet accepts both formats, so <code>color: #FF6B35;</code> and <code>color: rgb(255, 107, 53);</code> mean exactly the same thing. You need the conversion when you want to add transparency to a HEX colour, because <code>rgb()</code> accepts a fourth number for opacity and a six-digit HEX code cannot.</p>
+<p>To make <code>#1DB954</code> half transparent in CSS, write <code>background-color: rgba(29, 185, 84, 0.5);</code>. Modern CSS also accepts the eight-digit HEX form directly, <code>background-color: #1DB95480;</code>, and the newer space-separated syntax, <code>rgb(29 185 84 / 50%)</code>. All three describe the same semi-transparent green.</p>
+
+<h2>How do I convert HEX to RGB in JavaScript?</h2>
+<p>JavaScript's <code>parseInt()</code> understands hexadecimal with 16 as the second argument. This function handles six-digit codes and the three-digit shorthand:</p>
+<pre><code>function hexToRgb(hex) {
+  hex = hex.replace('#', '');
+  if (hex.length === 3) {
+    hex = hex.split('').map(c =&gt; c + c).join('');
+  }
+  return {
+    r: parseInt(hex.slice(0, 2), 16),
+    g: parseInt(hex.slice(2, 4), 16),
+    b: parseInt(hex.slice(4, 6), 16)
+  };
+}
+
+hexToRgb('#1DB954'); // { r: 29, g: 185, b: 84 }
+hexToRgb('#3A7');    // { r: 51, g: 170, b: 119 }</code></pre>
+<p>It strips the <code>#</code>, doubles each character for three-digit codes, then reads each pair with <code>parseInt(pair, 16)</code>. Going the other way, convert each channel with <code>toString(16)</code> and pad to two characters — a value below 16 would otherwise give a single digit and break the code.</p>
+<pre><code>function rgbToHex(r, g, b) {
+  return '#' + [r, g, b]
+    .map(n =&gt; n.toString(16).padStart(2, '0'))
+    .join('').toUpperCase();
+}
+
+rgbToHex(29, 185, 84); // '#1DB954'</code></pre>
+
+<h2>How do I convert HEX to RGB in Python?</h2>
+<p>Python's <code>int()</code> takes a base argument too:</p>
+<pre><code>hex_code = '#1DB954'
+h = hex_code.lstrip('#')
+r, g, b = (int(h[i:i+2], 16) for i in (0, 2, 4))
+print(r, g, b)  # 29 185 84</code></pre>
+<p>For the reverse direction, format each channel as two uppercase hex digits with <code>:02X</code>, which pads with a leading zero:</p>
+<pre><code>r, g, b = 29, 185, 84
+hex_code = f'#{r:02X}{g:02X}{b:02X}'
+print(hex_code)  # #1DB954</code></pre>
+<p>On the command line: <code>python3 -c "print(tuple(int('#1DB954'.lstrip('#')[i:i+2], 16) for i in (0, 2, 4)))"</code> prints <code>(29, 185, 84)</code>. For a whole list of colours, wrap either snippet in a loop.</p>
+
+<h2>How do I convert HEX to RGB with TOOLZORQ's Color Picker?</h2>
+<p>Doing the maths by hand is useful once. Doing it for every colour in a project is slow. TOOLZORQ's <a href="https://basr.me/tools/color-picker.html">Color Picker</a> does the conversion for you: type a HEX value and it shows the RGB and HSL values instantly, with a shades and tints palette built from your colour. Click any swatch to copy its HEX code. It runs entirely in your browser, needs no sign-up, and nothing you type leaves your device.</p>
+<p>Use the hand method to understand a colour or check a single value, and the <a href="https://basr.me/tools/color-picker.html">Color Picker</a> when building a real palette. To build the lighter and darker versions of your base colour, see <a href="https://basr.me/guides/how-to-make-shades-and-tints-of-a-colour.html">How to Make Shades and Tints of a Colour</a> — the palette gives you those steps ready made.</p>
+
+<h2>What are the most common mistakes when converting HEX to RGB?</h2>
+<p>Most errors come from a small slip. First, forgetting the letters: A is 10, not 1, so B9 is 11 × 16 + 9 = 185. Second, reading the pairs in the wrong order — the first pair is always red, the second green and the third blue, so swapping pairs gives a different colour. Third, treating a three-digit code as if it were six digits: <code>#3A7</code> is <code>#33AA77</code>, not <code>#3A7000</code>. Fourth, dropping the leading zero when converting back — a channel value of 5 becomes the pair 05, and writing just 5 leaves a five-digit code no browser accepts. Fifth, mixing up the direction: HEX to RGB multiplies by 16, RGB to HEX divides by 16. Case does not matter, but a missing <code>#</code> or an extra character will make a tool reject the code.</p>
+<div class="warn">
+<p><strong>Watch out:</strong> an RGB value above 255 is impossible. If your working gives a number over 255, you have slipped — a HEX pair can never be more than FF, which is 255.</p>
+</div>
+
+<h2>What are the HEX and RGB values of common colours?</h2>
+<p>The colours people look up most often, worked out with the same formula:</p>
+<table>
+<tr><th>Colour</th><th>HEX</th><th>RGB</th></tr>
+<tr><td>Black</td><td>#000000</td><td>rgb(0, 0, 0)</td></tr>
+<tr><td>White</td><td>#FFFFFF</td><td>rgb(255, 255, 255)</td></tr>
+<tr><td>Red</td><td>#FF0000</td><td>rgb(255, 0, 0)</td></tr>
+<tr><td>Lime</td><td>#00FF00</td><td>rgb(0, 255, 0)</td></tr>
+<tr><td>Blue</td><td>#0000FF</td><td>rgb(0, 0, 255)</td></tr>
+<tr><td>Yellow</td><td>#FFFF00</td><td>rgb(255, 255, 0)</td></tr>
+<tr><td>Cyan</td><td>#00FFFF</td><td>rgb(0, 255, 255)</td></tr>
+<tr><td>Magenta</td><td>#FF00FF</td><td>rgb(255, 0, 255)</td></tr>
+<tr><td>Silver</td><td>#C0C0C0</td><td>rgb(192, 192, 192)</td></tr>
+<tr><td>Gray</td><td>#808080</td><td>rgb(128, 128, 128)</td></tr>
+<tr><td>Purple</td><td>#800080</td><td>rgb(128, 0, 128)</td></tr>
+</table>
+
+<h2>Frequently asked questions</h2>
+<h3>How do I convert HEX to RGB quickly?</h3>
+<p>Split the code into three pairs — red, green, blue — and convert each with first digit × 16 + second digit, A to F counting as 10 to 15. <code>#1DB954</code> becomes <code>rgb(29, 185, 84)</code>. For repeated conversions, use TOOLZORQ's <a href="https://basr.me/tools/color-picker.html">Color Picker</a>.</p>
+<h3>Is #FF0000 the same as rgb(255, 0, 0)?</h3>
+<p>Yes. <code>#FF0000</code> splits into FF, 00 and 00, which are 255, 0 and 0 — exactly <code>rgb(255, 0, 0)</code>. HEX and RGB are two notations for the same three numbers.</p>
+<h3>What does FF mean in a HEX colour?</h3>
+<p>FF is the largest value a two-digit HEX pair can hold: 15 × 16 + 15 = 255. It means that channel is at full strength — FF in the red position is maximum red, and #FFFFFF is white because all three channels are at 255.</p>
+<h3>How do I convert a 3-digit HEX code like #F00?</h3>
+<p>Double each digit to make six: <code>#F00</code> becomes <code>#FF0000</code>, which is <code>rgb(255, 0, 0)</code>. Shorthand only works when each pair is made of two identical digits.</p>
+<h3>How do I add transparency to a HEX colour?</h3>
+<p>Add two HEX digits for the alpha channel — <code>#RRGGBBAA</code> — where 00 is fully transparent and FF is fully opaque. <code>#1DB95480</code> is Spotify green at about 50 percent opacity; in CSS, <code>rgba(29, 185, 84, 0.5)</code>.</p>
+<h3>Why is my HEX code not working in CSS?</h3>
+<p>Check four things: the code has exactly six digits (or three, or eight) after the <code>#</code>; every character is 0–9 or A–F; the <code>#</code> is present; and the digits are in red-green-blue order.</p>
+<p>HEX and RGB are the same colour written two ways, and the bridge between them is one small piece of arithmetic: split the code into pairs, multiply the first digit of each pair by 16, and add the second.</p>
+
+<footer>
+<p>More guides: <a href="https://basr.me/guides/how-to-make-shades-and-tints-of-a-colour.html">How to Make Shades and Tints of a Colour</a> · <a href="https://basr.me/guides/what-is-base64-and-how-to-encode-text.html">What Is Base64 Encoding and How Do You Encode Text to Base64?</a> · <a href="https://basr.me/guides/how-to-check-if-your-json-is-valid.html">How to Check If Your JSON Is Valid</a></p>
+<p>TOOLZORQ guides are practical how-tos for the site's free in-browser tools. Every tool runs on your device — no sign-up, no uploads.</p>
+</footer>
+</body>
+</html>
