@@ -83,13 +83,17 @@
       }
       function miniTable(rows) {
         // rows is [{ cells: [a, b], highlight: true/false }] -> <table class="mini-table">.
+        // Rows go in an explicit <tbody>: the HTML parser inserts one when the
+        // same table is written as an HTML string, so this keeps the DOM identical.
         var t = mkEl("table", "mini-table");
+        var tb = document.createElement("tbody");
         rows.forEach(function (r) {
           var tr = document.createElement("tr");
           if (r.highlight) tr.setAttribute("style", "background:var(--gold-soft)");
           r.cells.forEach(function (c) { tr.appendChild(mkEl("td", null, c)); });
-          t.appendChild(tr);
+          tb.appendChild(tr);
         });
+        t.appendChild(tb);
         return t;
       }
       function bigPick(out, pickText, noteText) {
@@ -631,16 +635,18 @@
         var cat = $("uc-cat").value, from = $("uc-from").value, v = parseFloat($("uc-value").value);
         var out = $("uc-out");
         if (isNaN(v)) { showMsg(out, 'Type a number to convert.'); return; }
-        var rows = "", firstKey = null;
+        var rows = [], firstKey = null;
         Object.keys(UC[cat].units).forEach(function (k) {
           var res;
           if (cat === "temperature") res = ucTempFromC(ucTempToC(v, from), k);
           else res = v * UC[cat].units[from][1] / UC[cat].units[k][1];
           if (k === from) { firstKey = k; }
-          rows += "<tr" + (k === from ? ' style="background:var(--gold-soft)"' : "") + "><td>" + UC[cat].units[k][0] + "</td><td>" + fmtVal(res) + "</td></tr>";
+          rows.push({ cells: [UC[cat].units[k][0], fmtVal(res)], highlight: k === from });
         });
         ucLastUnit = Object.keys(UC[cat].units)[0];
-        out.innerHTML = '<p style="margin:0 0 4px"><b>' + fmtVal(v) + " " + UC[cat].units[from][0] + '</b> equals:</p><table class="mini-table">' + rows + "</table>";
+        out.textContent = "";
+        out.appendChild(leadLine(fmtVal(v) + " " + UC[cat].units[from][0], " equals:"));
+        out.appendChild(miniTable(rows));
       }
       $("uc-cat").addEventListener("change", function () { ucBuildUnits(false); ucUpdate(); });
       $("uc-from").addEventListener("change", ucUpdate);
@@ -702,17 +708,16 @@
         var res = curConvert(amt, from, to);
         var rate = curConvert(1, from, to);
         var popular = ["USD", "EUR", "GBP", "PKR", "INR", "AED"];
-        var rows = "";
+        var rows = [];
         popular.forEach(function (code) {
           if (code === to) return;
-          rows += "<tr><td>" + code + " — " + CUR[code][0] + "</td><td>" + fmtVal(curConvert(amt, from, code)) + "</td></tr>";
+          rows.push({ cells: [code + " — " + CUR[code][0], fmtVal(curConvert(amt, from, code))] });
         });
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + fmtVal(res) + " " + to + '</b><span>' + fmtVal(amt) + " " + from + " converted</span></div>" +
-          '<div class="stat"><b>1 ' + from + " = " + fmtVal(rate) + " " + to + '</b><span>Reference rate</span></div>' +
-          "</div>" +
-          (rows ? '<table class="mini-table">' + rows + "</table>" : "");
+        statRow(out, [
+          [fmtVal(res) + " " + to, fmtVal(amt) + " " + from + " converted"],
+          ["1 " + from + " = " + fmtVal(rate) + " " + to, "Reference rate"]
+        ]);
+        if (rows.length) out.appendChild(miniTable(rows));
       }
       $("cur-go").addEventListener("click", curUpdate);
       ["cur-amount", "cur-from", "cur-to"].forEach(function (id) { $(id).addEventListener("input", curUpdate); $(id).addEventListener("change", curUpdate); });
@@ -2555,13 +2560,9 @@ function slCalc() {
   var mins = slParseTime($("sl-time").value);
   if (mins === null) { showMsg(out, 'Enter a valid time first.'); return; }
   var rows = slCalcTimes(mode, mins);
-  var html = '<div class="stat-row">';
-  rows.forEach(function (r) {
-    html += '<div class="stat"><b>' + slFmt(r.minutes) + "</b><span>" + r.cycles + " cycles · " + r.hours + "</span></div>";
-  });
-  html += "</div>";
-  html += '<p class="note" style="margin-bottom:0">' + (mode === "bed" ? "Wake times for a " + slFmt(mins) + " bedtime" : "Bedtimes for a " + slFmt(mins) + " wake-up") + " — each includes 15 minutes to fall asleep. Pick 5 or 6 cycles (7 hours 30 minutes or 9 hours) when you can; 4 cycles (6 hours) is the minimum shown.</p>";
-  out.innerHTML = html;
+  statRow(out, rows.map(function (r) {
+    return [slFmt(r.minutes), r.cycles + " cycles · " + r.hours];
+  }), (mode === "bed" ? "Wake times for a " + slFmt(mins) + " bedtime" : "Bedtimes for a " + slFmt(mins) + " wake-up") + " — each includes 15 minutes to fall asleep. Pick 5 or 6 cycles (7 hours 30 minutes or 9 hours) when you can; 4 cycles (6 hours) is the minimum shown.");
 }
 $("sl-go").addEventListener("click", slCalc);
 $("sl-mode").addEventListener("change", slCalc);
@@ -2760,16 +2761,21 @@ timeCalcRun();
         }
         var c = compoundCalc(start, monthly, rate, years);
         var rows = c.yearly.map(function (y) {
-          return "<tr><td>Year " + y.year + "</td><td>" + ciFmt(y.balance) + "</td></tr>";
-        }).join("");
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + ciFmt(c.fv) + '</b><span>Future value</span></div>' +
-          '<div class="stat"><b>' + ciFmt(c.contributed) + '</b><span>Total contributed</span></div>' +
-          '<div class="stat"><b>' + ciFmt(c.interest) + '</b><span>Interest earned</span></div>' +
-          "</div>" +
-          '<p style="margin:12px 0 2px"><b>Balance at the end of each year:</b></p><table class="mini-table">' + rows + "</table>" +
-          '<p class="note" style="margin-bottom:0">Projection at a fixed rate — not a guarantee. Contributions are added at the end of each month and interest is compounded monthly. Amounts are in whatever currency you entered.</p>';
+          return { cells: ["Year " + y.year, ciFmt(y.balance)] };
+        });
+        statRow(out, [
+          [ciFmt(c.fv), "Future value"],
+          [ciFmt(c.contributed), "Total contributed"],
+          [ciFmt(c.interest), "Interest earned"]
+        ]);
+        var ciHead = document.createElement("p");
+        ciHead.setAttribute("style", "margin:12px 0 2px");
+        ciHead.appendChild(mkEl("b", null, "Balance at the end of each year:"));
+        out.appendChild(ciHead);
+        out.appendChild(miniTable(rows));
+        var ciNote = mkEl("p", "note", "Projection at a fixed rate — not a guarantee. Contributions are added at the end of each month and interest is compounded monthly. Amounts are in whatever currency you entered.");
+        ciNote.setAttribute("style", "margin-bottom:0");
+        out.appendChild(ciNote);
       }
       $("ci-go").addEventListener("click", compoundUpdate);
       ["ci-start", "ci-monthly", "ci-rate", "ci-years"].forEach(function (id) { $(id).addEventListener("input", compoundUpdate); });
@@ -2853,16 +2859,20 @@ timeCalcRun();
         var sqft = laToSqFt(v, from, std);
         var marla = sqft / std, kanal = marla / 20, acre = sqft / 43560, sqyd = sqft / 9, sqm = sqft * 0.092903;
         var labels = { marla: "Marla", kanal: "Kanal", acre: "Acre", sqft: "Square feet", sqyd: "Square yards", sqm: "Square metres" };
-        var rows =
-          "<tr><td>Marla</td><td>" + fmtVal(marla) + "</td></tr>" +
-          "<tr><td>Kanal</td><td>" + fmtVal(kanal) + "</td></tr>" +
-          "<tr><td>Acre</td><td>" + fmtVal(acre) + "</td></tr>" +
-          "<tr><td>Square feet</td><td>" + fmtVal(sqft) + "</td></tr>" +
-          "<tr><td>Square yards</td><td>" + fmtVal(sqyd) + "</td></tr>" +
-          "<tr><td>Square metres</td><td>" + sqm.toFixed(2) + "</td></tr>";
-        out.innerHTML =
-          '<p style="margin:0 0 4px"><b>' + fmtVal(v) + " " + labels[from] + '</b> equals:</p><table class="mini-table">' + rows + "</table>" +
-          '<p class="note" style="margin-bottom:0">Marla standard: ' + std + ' sq ft (' + (std === 225 ? "housing societies — DHA / LDA" : "land records") + '). 1 kanal = 20 marla · 1 acre = 43,560 sq ft. The standard matters — 225 and 272.25 sq ft per marla differ by about 17%.</p>';
+        var rows = [
+          { cells: ["Marla", fmtVal(marla)] },
+          { cells: ["Kanal", fmtVal(kanal)] },
+          { cells: ["Acre", fmtVal(acre)] },
+          { cells: ["Square feet", fmtVal(sqft)] },
+          { cells: ["Square yards", fmtVal(sqyd)] },
+          { cells: ["Square metres", sqm.toFixed(2)] }
+        ];
+        out.textContent = "";
+        out.appendChild(leadLine(fmtVal(v) + " " + labels[from], " equals:"));
+        out.appendChild(miniTable(rows));
+        var laNote = mkEl("p", "note", "Marla standard: " + std + " sq ft (" + (std === 225 ? "housing societies — DHA / LDA" : "land records") + "). 1 kanal = 20 marla · 1 acre = 43,560 sq ft. The standard matters — 225 and 272.25 sq ft per marla differ by about 17%.");
+        laNote.setAttribute("style", "margin-bottom:0");
+        out.appendChild(laNote);
       }
       $("la-go").addEventListener("click", laCalc);
       ["la-value"].forEach(function (id) { $(id).addEventListener("input", laCalc); });
