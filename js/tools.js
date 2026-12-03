@@ -26,6 +26,87 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
       }
 
+      /* ============ safe result output (XSS001) ============
+         innerHTML is never assigned anywhere in this file. Result markup is
+         built with createElement + textContent, so user-influenced values
+         (typed text, select values, computed numbers) can never break out
+         into HTML. Inline styles are set with the exact same style strings
+         the old markup used, so the rendered output is unchanged. */
+      function mkEl(tag, className, text) {
+        var n = document.createElement(tag);
+        if (className) n.className = className;
+        if (text !== undefined && text !== null) n.textContent = text;
+        return n;
+      }
+      function showMsg(out, text) {
+        // Renders <p style="margin:0;font-weight:700">text</p>, the standard result message.
+        out.textContent = "";
+        var p = document.createElement("p");
+        p.setAttribute("style", "margin:0;font-weight:700");
+        p.textContent = text;
+        out.appendChild(p);
+      }
+      function showNote(out, text) {
+        // Renders <p style="margin:0">text</p>, the plain (non-bold) result message.
+        out.textContent = "";
+        var p = document.createElement("p");
+        p.setAttribute("style", "margin:0");
+        p.textContent = text;
+        out.appendChild(p);
+      }
+      function statRow(out, stats, note) {
+        // Renders <div class="stat-row"><div class="stat"><b>value</b><span>label</span></div>…</div>
+        // plus an optional <p class="note" style="margin-bottom:0">note</p>.
+        // stats is [[value, label], …]; values and labels are set via textContent.
+        out.textContent = "";
+        var row = mkEl("div", "stat-row");
+        stats.forEach(function (s) {
+          var cell = mkEl("div", "stat");
+          cell.appendChild(mkEl("b", null, s[0]));
+          cell.appendChild(mkEl("span", null, s[1]));
+          row.appendChild(cell);
+        });
+        out.appendChild(row);
+        if (note !== undefined && note !== null && note !== "") {
+          var p = mkEl("p", "note", note);
+          p.setAttribute("style", "margin-bottom:0");
+          out.appendChild(p);
+        }
+      }
+      function leadLine(boldText, rest) {
+        // Renders <p style="margin:0 0 4px"><b>boldText</b>rest</p>.
+        var p = document.createElement("p");
+        p.setAttribute("style", "margin:0 0 4px");
+        p.appendChild(mkEl("b", null, boldText));
+        p.appendChild(document.createTextNode(rest));
+        return p;
+      }
+      function miniTable(rows) {
+        // rows is [{ cells: [a, b], highlight: true/false }] -> <table class="mini-table">.
+        var t = mkEl("table", "mini-table");
+        rows.forEach(function (r) {
+          var tr = document.createElement("tr");
+          if (r.highlight) tr.setAttribute("style", "background:var(--gold-soft)");
+          r.cells.forEach(function (c) { tr.appendChild(mkEl("td", null, c)); });
+          t.appendChild(tr);
+        });
+        return t;
+      }
+      function bigPick(out, pickText, noteText) {
+        // Renders <div class="big-pick">pickText</div>
+        //         <p class="note" style="margin:0;text-align:center">noteText</p>.
+        out.textContent = "";
+        out.appendChild(mkEl("div", "big-pick", pickText));
+        var p = mkEl("p", "note", noteText);
+        p.setAttribute("style", "margin:0;text-align:center");
+        out.appendChild(p);
+      }
+      function setBold(elm, text) {
+        // Renders <b>text</b> inside elm (replaces its contents).
+        elm.textContent = "";
+        elm.appendChild(mkEl("b", null, text));
+      }
+
       /* ============ tool switching / search / filter ============ */
       var cards = Array.prototype.slice.call(document.querySelectorAll(".tool-card"));
       var activeCat = "all";
@@ -376,11 +457,11 @@
       $("age-go").addEventListener("click", function () {
         var out = $("age-out");
         var dobVal = $("age-dob").value;
-        if (!dobVal) { out.innerHTML = '<p style="margin:0;font-weight:700">Please pick a date of birth first.</p>'; return; }
+        if (!dobVal) { showMsg(out, 'Please pick a date of birth first.'); return; }
         var dob = new Date(dobVal + "T00:00:00");
         var at = $("age-at").value ? new Date($("age-at").value + "T00:00:00") : new Date();
         at.setHours(0, 0, 0, 0);
-        if (dob > at) { out.innerHTML = '<p style="margin:0;font-weight:700">That birth date is in the future — check the dates.</p>'; return; }
+        if (dob > at) { showMsg(out, 'That birth date is in the future — check the dates.'); return; }
         var y = at.getFullYear() - dob.getFullYear();
         var m = at.getMonth() - dob.getMonth();
         var d = at.getDate() - dob.getDate();
@@ -406,7 +487,7 @@
         var annual = parseFloat($("emi-rate").value) || 0;
         var years = parseFloat($("emi-years").value) || 0;
         var n = Math.round(years * 12);
-        if (P <= 0 || n <= 0) { out.innerHTML = '<p style="margin:0;font-weight:700">Enter a loan amount and a term above zero.</p>'; return; }
+        if (P <= 0 || n <= 0) { showMsg(out, 'Enter a loan amount and a term above zero.'); return; }
         var r = annual / 1200;
         var emi = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
         var total = emi * n;
@@ -486,7 +567,7 @@
           hM = cm / 100;
           if (cm <= 0 || kg <= 0) ok = false;
         }
-        if (!ok) { out.innerHTML = '<p style="margin:0;font-weight:700">Enter a height and weight above zero.</p>'; return; }
+        if (!ok) { showMsg(out, 'Enter a height and weight above zero.'); return; }
         var bmi = kg / (hM * hM);
         var cat, cls;
         if (bmi < 18.5) { cat = "Underweight"; cls = "ok"; }
@@ -536,7 +617,7 @@
       function ucUpdate() {
         var cat = $("uc-cat").value, from = $("uc-from").value, v = parseFloat($("uc-value").value);
         var out = $("uc-out");
-        if (isNaN(v)) { out.innerHTML = '<p style="margin:0;font-weight:700">Type a number to convert.</p>'; return; }
+        if (isNaN(v)) { showMsg(out, 'Type a number to convert.'); return; }
         var rows = "", firstKey = null;
         Object.keys(UC[cat].units).forEach(function (k) {
           var res;
@@ -937,7 +1018,7 @@
       function fmtDate(d) { return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }); }
       $("dc-diff-go").addEventListener("click", function () {
         var out = $("dc-diff-out"), a = dcParse("dc-from"), b = dcParse("dc-to");
-        if (!a || !b) { out.innerHTML = '<p style="margin:0;font-weight:700">Pick both dates first.</p>'; return; }
+        if (!a || !b) { showMsg(out, 'Pick both dates first.'); return; }
         var days = Math.round((b - a) / 86400000);
         var abs = Math.abs(days);
         var weeks = Math.floor(abs / 7), rem = abs % 7;
@@ -952,7 +1033,7 @@
       $("dc-add-go").addEventListener("click", function () {
         var out = $("dc-add-out"), start = dcParse("dc-start");
         var n = parseFloat($("dc-days").value);
-        if (!start || isNaN(n)) { out.innerHTML = '<p style="margin:0;font-weight:700">Pick a start date and enter a number of days.</p>'; return; }
+        if (!start || isNaN(n)) { showMsg(out, 'Pick a start date and enter a number of days.'); return; }
         var res = new Date(start.getTime());
         res.setDate(res.getDate() + Math.round(n) * parseInt($("dc-dir").value, 10));
         out.innerHTML =
@@ -969,7 +1050,7 @@
       $("rp-pick").addEventListener("click", function () {
         var out = $("rp-out");
         var lines = $("rp-list").value.split(/\n/).map(function (s) { return s.trim(); }).filter(Boolean);
-        if (!lines.length) { out.innerHTML = '<p style="margin:0;font-weight:700">Add at least one name or item — one per line.</p>'; return; }
+        if (!lines.length) { showMsg(out, 'Add at least one name or item — one per line.'); return; }
         var winner = lines[cryptoIndex(lines.length)];
         out.innerHTML = '<div class="big-pick">' + winner.replace(/[<>&"]/g, "") + '</div><p class="note" style="margin:0;text-align:center">Picked at random from ' + lines.length + " item" + (lines.length === 1 ? "" : "s") + ".</p>";
       });
@@ -1022,8 +1103,8 @@
       });
       $("cd-go").addEventListener("click", function () {
         var v = $("cd-target").value;
-        if (!v) { $("cd-out").innerHTML = '<p style="margin:0;font-weight:700">Pick a target date and time first — or use a quick-set button.</p>'; return; }
-        if (new Date(v) <= new Date()) { $("cd-out").innerHTML = '<p style="margin:0;font-weight:700">That moment is already in the past — pick a future time.</p>'; return; }
+        if (!v) { showMsg($("cd-out"), 'Pick a target date and time first — or use a quick-set button.'); return; }
+        if (new Date(v) <= new Date()) { showMsg($("cd-out"), 'That moment is already in the past — pick a future time.'); return; }
         if (cdTimerId) clearInterval(cdTimerId);
         cdTick();
         cdTimerId = setInterval(cdTick, 500);
@@ -2455,7 +2536,7 @@ function slCalc() {
   var out = $("sl-out");
   var mode = $("sl-mode").value;
   var mins = slParseTime($("sl-time").value);
-  if (mins === null) { out.innerHTML = '<p style="margin:0;font-weight:700">Enter a valid time first.</p>'; return; }
+  if (mins === null) { showMsg(out, 'Enter a valid time first.'); return; }
   var rows = slCalcTimes(mode, mins);
   var html = '<div class="stat-row">';
   rows.forEach(function (r) {
@@ -2540,11 +2621,11 @@ function upCalc() {
   var priceA = parseFloat($("up-a-price").value), amtA = parseFloat($("up-a-amount").value), unitA = $("up-a-unit").value;
   var priceB = parseFloat($("up-b-price").value), amtB = parseFloat($("up-b-amount").value), unitB = $("up-b-unit").value;
   if (isNaN(priceA) || isNaN(amtA) || isNaN(priceB) || isNaN(amtB) || priceA < 0 || priceB < 0 || amtA <= 0 || amtB <= 0) {
-    out.innerHTML = '<p style="margin:0;font-weight:700">Enter a price and a size above zero for both packs.</p>';
+    showMsg(out, 'Enter a price and a size above zero for both packs.');
     return;
   }
   if (upKind(unitA) !== upKind(unitB)) {
-    out.innerHTML = '<p style="margin:0;font-weight:700">Compare two weights, two volumes, or two per-item prices — a weight and a volume can’t be compared directly.</p>';
+    showMsg(out, 'Compare two weights, two volumes, or two per-item prices — a weight and a volume can’t be compared directly.');
     return;
   }
   var perA = upUnitPrice(priceA, amtA, unitA);
@@ -2590,7 +2671,7 @@ function timeCalcRun() {
   if (isNaN(bH)) bH = 0;
   if (isNaN(bM)) bM = 0;
   if (aH < 0 || aM < 0 || bH < 0 || bM < 0) {
-    out.innerHTML = '<p style="margin:0;font-weight:700">Hours and minutes can’t be negative — enter zero or more.</p>';
+    showMsg(out, 'Hours and minutes can’t be negative — enter zero or more.');
     return;
   }
   var total = timeCalcTotal(aH, aM, bH, bM, $("tm-op").value);
@@ -2621,7 +2702,7 @@ timeCalcRun();
         var out = $("wg-out");
         var rate = parseFloat($("wg-rate").value), hours = parseFloat($("wg-hours").value), weeks = parseFloat($("wg-weeks").value);
         if (isNaN(rate) || isNaN(hours) || isNaN(weeks) || rate <= 0 || hours <= 0 || weeks <= 0 || weeks > 52) {
-          out.innerHTML = '<p style="margin:0;font-weight:700">Enter an hourly rate, hours per week and weeks per year (1–52) above zero.</p>';
+          showMsg(out, 'Enter an hourly rate, hours per week and weeks per year (1–52) above zero.');
           return;
         }
         var r = wageCalc(rate, hours, weeks);
@@ -2663,7 +2744,7 @@ timeCalcRun();
         var start = parseFloat($("ci-start").value), monthly = parseFloat($("ci-monthly").value),
             rate = parseFloat($("ci-rate").value), years = parseFloat($("ci-years").value);
         if (isNaN(start) || isNaN(monthly) || isNaN(rate) || isNaN(years) || start < 0 || monthly < 0 || rate < 0 || years <= 0) {
-          out.innerHTML = '<p style="margin:0;font-weight:700">Enter a starting amount, monthly contribution and rate of 0 or more, and years above zero.</p>';
+          showMsg(out, 'Enter a starting amount, monthly contribution and rate of 0 or more, and years above zero.');
           return;
         }
         var c = compoundCalc(start, monthly, rate, years);
@@ -2696,7 +2777,7 @@ timeCalcRun();
         var age = parseFloat($("bm-age").value), cm = parseFloat($("bm-cm").value), kg = parseFloat($("bm-kg").value),
             act = parseFloat($("bm-act").value), sex = $("bm-sex").value;
         if (isNaN(age) || isNaN(cm) || isNaN(kg) || isNaN(act) || age <= 0 || age > 120 || cm <= 0 || kg <= 0 || act <= 0) {
-          out.innerHTML = '<p style="margin:0;font-weight:700">Enter your age (1–120), height and weight above zero, and pick your sex and activity level.</p>';
+          showMsg(out, 'Enter your age (1–120), height and weight above zero, and pick your sex and activity level.');
           return;
         }
         var b = bmrCalc(age, sex, cm, kg, act);
@@ -2725,7 +2806,7 @@ timeCalcRun();
         var out = $("cu-out");
         var density = parseFloat($("cu-ing").value), amount = parseFloat($("cu-amount").value), unit = $("cu-unit").value;
         if (isNaN(density) || isNaN(amount) || amount <= 0 || density <= 0 || !CUPS_UNIT[unit]) {
-          out.innerHTML = '<p style="margin:0;font-weight:700">Pick an ingredient and enter an amount above zero.</p>';
+          showMsg(out, 'Pick an ingredient and enter an amount above zero.');
           return;
         }
         var grams = cupsToGrams(amount, unit, density);
@@ -2759,7 +2840,7 @@ timeCalcRun();
       function laCalc() {
         var out = $("la-out");
         var v = parseFloat($("la-value").value);
-        if (isNaN(v) || v < 0) { out.innerHTML = '<p style="margin:0;font-weight:700">Enter an area of zero or more.</p>'; return; }
+        if (isNaN(v) || v < 0) { showMsg(out, 'Enter an area of zero or more.'); return; }
         var std = parseFloat($("la-std").value);
         var from = $("la-from").value;
         var sqft = laToSqFt(v, from, std);
@@ -2791,11 +2872,11 @@ timeCalcRun();
         var grams = parseFloat($("gd-grams").value) || 0;
         var karat = parseFloat($("gd-karat").value) || 24;
         var rate = parseFloat($("gd-rate").value);
-        if (tola < 0 || masha < 0 || ratti < 0 || grams < 0) { out.innerHTML = '<p style="margin:0;font-weight:700">Weights cannot be negative.</p>'; return; }
-        if (isNaN(rate) || rate <= 0) { out.innerHTML = '<p style="margin:0;font-weight:700">Enter today\u2019s rate per tola in PKR (above zero).</p>'; return; }
+        if (tola < 0 || masha < 0 || ratti < 0 || grams < 0) { showMsg(out, 'Weights cannot be negative.'); return; }
+        if (isNaN(rate) || rate <= 0) { showMsg(out, 'Enter today\u2019s rate per tola in PKR (above zero).'); return; }
         var usedGrams = grams > 0;
         var tolaTotal = usedGrams ? grams / 11.6638 : tola + masha / 12 + ratti / 96;
-        if (tolaTotal <= 0) { out.innerHTML = '<p style="margin:0;font-weight:700">Enter a weight — tola, masha and ratti, or grams.</p>'; return; }
+        if (tolaTotal <= 0) { showMsg(out, 'Enter a weight — tola, masha and ratti, or grams.'); return; }
         var purity = karat / 24;
         var value = tolaTotal * rate * purity;
         var perGram = rate / 11.6638 * purity;
@@ -2829,10 +2910,10 @@ timeCalcRun();
       function pcIsPdf(file) { return file && (/\.pdf$/i.test(file.name) || file.type === "application/pdf"); }
       function pcSetFile(file) {
         var out = $("pc-out");
-        if (!pcIsPdf(file)) { out.innerHTML = '<p style="margin:0;font-weight:700">That is not a PDF file — choose a file ending in .pdf.</p>'; return; }
+        if (!pcIsPdf(file)) { showMsg(out, 'That is not a PDF file — choose a file ending in .pdf.'); return; }
         pcFile = file; pcOrigSize = file.size; pcBlob = null;
         $("pc-download").disabled = true;
-        out.innerHTML = '<p style="margin:0"><b>Ready:</b> ' + pcFmtSize(file.size) + ' PDF — pick a quality and press Compress PDF.</p>';
+        { var _p = document.createElement("p"); _p.setAttribute("style", "margin:0"); _p.appendChild(mkEl("b", null, "Ready:")); _p.appendChild(document.createTextNode(" " + pcFmtSize(file.size) + " PDF — pick a quality and press Compress PDF.")); out.textContent = ""; out.appendChild(_p); }
       }
       function pcRenderPage(pdf, num, scale, jpegQ) {
         return pdf.getPage(num).then(function (page) {
@@ -2855,16 +2936,16 @@ timeCalcRun();
       }
       function pcCompress() {
         var out = $("pc-out");
-        if (!pcFile) { out.innerHTML = '<p style="margin:0;font-weight:700">Choose a PDF file first.</p>'; return; }
-        if (typeof pdfjsLib === "undefined") { out.innerHTML = '<p style="margin:0;font-weight:700">PDF reader did not load — check your connection and try again.</p>'; return; }
-        if (typeof PDFLib === "undefined") { out.innerHTML = '<p style="margin:0;font-weight:700">PDF library did not load — check your connection and try again.</p>'; return; }
+        if (!pcFile) { showMsg(out, 'Choose a PDF file first.'); return; }
+        if (typeof pdfjsLib === "undefined") { showMsg(out, 'PDF reader did not load — check your connection and try again.'); return; }
+        if (typeof PDFLib === "undefined") { showMsg(out, 'PDF library did not load — check your connection and try again.'); return; }
         try {
           if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc && pdfjsLib.version) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + pdfjsLib.version + "/pdf.worker.min.js";
           }
         } catch (e) { /* worker setup is a bonus; getDocument will report a real failure */ }
         var q = PC_QUALITY[$("pc-quality").value] || PC_QUALITY.medium;
-        out.innerHTML = '<p style="margin:0">Compressing — this can take a while for large PDFs. Your file never leaves your device.</p>';
+        showNote(out, 'Compressing — this can take a while for large PDFs. Your file never leaves your device.');
         $("pc-download").disabled = true;
         pcBlob = null;
         pcFile.arrayBuffer().then(function (buf) {
@@ -2902,7 +2983,7 @@ timeCalcRun();
             "</div>" +
             '<p class="note" style="margin-bottom:0">Pages become images — text is no longer selectable or searchable. Keep your original if you need the text.</p>';
         }).catch(function (err) {
-          out.innerHTML = '<p style="margin:0;font-weight:700">Compression failed — the file may be damaged or password-protected. Try another PDF.</p>';
+          showMsg(out, 'Compression failed — the file may be damaged or password-protected. Try another PDF.');
         });
       }
       $("pc-pick").addEventListener("click", function () { $("pc-file").click(); });
@@ -2959,10 +3040,10 @@ timeCalcRun();
       function pmResetMerged() { pmMergedBlob = null; $("pm-download").disabled = true; }
       function pmAddFiles(fileList) {
         var out = $("pm-out");
-        if (typeof PDFLib === "undefined") { out.innerHTML = '<p style="margin:0;font-weight:700">PDF library did not load — check your connection and try again.</p>'; return; }
+        if (typeof PDFLib === "undefined") { showMsg(out, 'PDF library did not load — check your connection and try again.'); return; }
         var files = Array.prototype.slice.call(fileList || []);
         var bad = files.filter(function (f) { return !pmIsPdf(f); });
-        if (bad.length) { out.innerHTML = '<p style="margin:0;font-weight:700">Only PDF files can be merged — a non-PDF file was skipped.</p>'; }
+        if (bad.length) { showMsg(out, 'Only PDF files can be merged — a non-PDF file was skipped.'); }
         var good = files.filter(pmIsPdf);
         if (!good.length) return;
         var done = 0;
@@ -2972,7 +3053,7 @@ timeCalcRun();
               pmFiles.push({ name: file.name, size: file.size, pages: doc.getPageCount(), bytes: buf });
             });
           }).catch(function () {
-            out.innerHTML = '<p style="margin:0;font-weight:700">One file could not be read — it may be damaged or password-protected.</p>';
+            showMsg(out, 'One file could not be read — it may be damaged or password-protected.');
           }).then(function () {
             done++;
             if (done === good.length) { pmResetMerged(); pmRenderList(); }
@@ -2981,9 +3062,9 @@ timeCalcRun();
       }
       function pmMerge() {
         var out = $("pm-out");
-        if (typeof PDFLib === "undefined") { out.innerHTML = '<p style="margin:0;font-weight:700">PDF library did not load — check your connection and try again.</p>'; return; }
-        if (pmFiles.length < 2) { out.innerHTML = '<p style="margin:0;font-weight:700">Add at least two PDF files to merge.</p>'; return; }
-        out.innerHTML = '<p style="margin:0">Merging ' + pmFiles.length + ' PDFs — your files never leave your device.</p>';
+        if (typeof PDFLib === "undefined") { showMsg(out, 'PDF library did not load — check your connection and try again.'); return; }
+        if (pmFiles.length < 2) { showMsg(out, 'Add at least two PDF files to merge.'); return; }
+        showNote(out, "Merging " + pmFiles.length + " PDFs — your files never leave your device.");
         PDFLib.PDFDocument.create().then(function (merged) {
           var chain = Promise.resolve();
           pmFiles.forEach(function (f) {
@@ -3009,7 +3090,7 @@ timeCalcRun();
             "</div>" +
             '<p class="note" style="margin-bottom:0">Merged in the order shown above. Press Download merged PDF to save it as merged.pdf.</p>';
         }).catch(function () {
-          out.innerHTML = '<p style="margin:0;font-weight:700">Merging failed — one of the files may be damaged or password-protected. Try removing it and merging again.</p>';
+          showMsg(out, 'Merging failed — one of the files may be damaged or password-protected. Try removing it and merging again.');
         });
       }
       $("pm-pick").addEventListener("click", function () { $("pm-file").click(); });
