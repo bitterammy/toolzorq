@@ -270,7 +270,11 @@
           var pct = Math.min(100, len / limit * 100);
           bar.style.width = pct + "%";
           bar.className = len > limit ? "bad" : (pct > 85 ? "ok" : "good");
-          count.innerHTML = labelFn(len) + (len > limit ? ' — <span class="over">' + fmtNum(len - limit) + " over the limit</span>" : "");
+          count.textContent = labelFn(len);
+          if (len > limit) {
+            count.appendChild(document.createTextNode(" — "));
+            count.appendChild(mkEl("span", "over", fmtNum(len - limit) + " over the limit"));
+          }
         }
         input.addEventListener("input", update);
         update();
@@ -286,7 +290,11 @@
           var pct = Math.min(100, total / 500 * 100);
           bar.style.width = pct + "%";
           bar.className = total > 500 ? "bad" : (pct > 85 ? "ok" : "good");
-          count.innerHTML = total + " characters · " + tags.length + " tag" + (tags.length === 1 ? "" : "s") + (total > 500 ? ' — <span class="over">over the limit</span>' : "");
+          count.textContent = total + " characters · " + tags.length + " tag" + (tags.length === 1 ? "" : "s");
+          if (total > 500) {
+            count.appendChild(document.createTextNode(" — "));
+            count.appendChild(mkEl("span", "over", "over the limit"));
+          }
         }
         input.addEventListener("input", update);
         update();
@@ -500,15 +508,17 @@
       /* ============ 11. Percentage calculator ============ */
       function pcUpdate() {
         var a = parseFloat($("pc-a").value), b = parseFloat($("pc-b").value);
-        $("pc-out-1").innerHTML = (isNaN(a) || isNaN(b)) ? "<b>—</b>" : "<b>" + fmtNum(a / 100 * b) + "</b>";
+        setBold($("pc-out-1"), (isNaN(a) || isNaN(b)) ? "—" : fmtNum(a / 100 * b));
         var c = parseFloat($("pc-c").value), d = parseFloat($("pc-d").value);
-        if (isNaN(c) || isNaN(d) || c === 0) $("pc-out-2").innerHTML = "<b>—</b>";
+        if (isNaN(c) || isNaN(d) || c === 0) setBold($("pc-out-2"), "—");
         else {
           var chg = (d - c) / Math.abs(c) * 100;
-          $("pc-out-2").innerHTML = "<b>" + (chg > 0 ? "▲ +" : chg < 0 ? "▼ " : "") + chg.toFixed(2) + "%</b>" + (chg > 0 ? " increase" : chg < 0 ? " decrease" : " no change");
+          $("pc-out-2").textContent = "";
+          $("pc-out-2").appendChild(mkEl("b", null, (chg > 0 ? "▲ +" : chg < 0 ? "▼ " : "") + chg.toFixed(2) + "%"));
+          $("pc-out-2").appendChild(document.createTextNode(chg > 0 ? " increase" : chg < 0 ? " decrease" : " no change"));
         }
         var e = parseFloat($("pc-e").value), f = parseFloat($("pc-f").value);
-        $("pc-out-3").innerHTML = (isNaN(e) || isNaN(f) || f === 0) ? "<b>—</b>" : "<b>" + (e / f * 100).toFixed(2) + "%</b>";
+        setBold($("pc-out-3"), (isNaN(e) || isNaN(f) || f === 0) ? "—" : (e / f * 100).toFixed(2) + "%");
       }
       ["pc-a", "pc-b", "pc-c", "pc-d", "pc-e", "pc-f"].forEach(function (id) { $(id).addEventListener("input", pcUpdate); });
       pcUpdate();
@@ -688,7 +698,7 @@
       function curUpdate() {
         var amt = parseFloat($("cur-amount").value);
         var from = $("cur-from").value, to = $("cur-to").value, out = $("cur-out");
-        if (isNaN(amt) || amt < 0) { out.innerHTML = '<p style="margin:0;font-weight:700">Enter an amount to convert.</p>'; return; }
+        if (isNaN(amt) || amt < 0) { showMsg(out, 'Enter an amount to convert.'); return; }
         var res = curConvert(amt, from, to);
         var rate = curConvert(1, from, to);
         var popular = ["USD", "EUR", "GBP", "PKR", "INR", "AED"];
@@ -752,7 +762,9 @@
         swLapCount++;
         var row = document.createElement("div");
         row.className = "lap-row";
-        row.innerHTML = "<span>Lap " + swLapCount + "</span><b>" + fmtClock(now - swLastLap, true) + '</b><span>total ' + fmtClock(now, true) + "</span>";
+        row.appendChild(mkEl("span", null, "Lap " + swLapCount));
+        row.appendChild(mkEl("b", null, fmtClock(now - swLastLap, true)));
+        row.appendChild(mkEl("span", null, "total " + fmtClock(now, true)));
         var box = $("sw-laps");
         box.insertBefore(row, box.firstChild);
         swLastLap = now;
@@ -1051,19 +1063,27 @@
         var lines = $("rp-list").value.split(/\n/).map(function (s) { return s.trim(); }).filter(Boolean);
         if (!lines.length) { showMsg(out, 'Add at least one name or item — one per line.'); return; }
         var winner = lines[cryptoIndex(lines.length)];
-        out.innerHTML = '<div class="big-pick">' + winner.replace(/[<>&"]/g, "") + '</div><p class="note" style="margin:0;text-align:center">Picked at random from ' + lines.length + " item" + (lines.length === 1 ? "" : "s") + ".</p>";
+        bigPick(out, winner, "Picked at random from " + lines.length + " item" + (lines.length === 1 ? "" : "s") + ".");
       });
       var coinH = 0, coinT = 0;
       $("rp-coin").addEventListener("click", function () {
         var heads = cryptoIndex(2) === 0;
         if (heads) coinH++; else coinT++;
-        $("rp-fun-out").innerHTML = '<div class="big-pick">' + (heads ? "🪙 Heads" : "🪙 Tails") + '</div><p class="note" style="margin:0;text-align:center">This session: ' + coinH + " heads · " + coinT + " tails.</p>";
+        bigPick($("rp-fun-out"), heads ? "🪙 Heads" : "🪙 Tails", "This session: " + coinH + " heads · " + coinT + " tails.");
       });
       $("rp-dice").addEventListener("click", function () {
         var n = parseInt($("rp-dice-n").value, 10) || 1;
-        var faces = "", total = 0;
-        for (var i = 0; i < n; i++) { var v = cryptoIndex(6) + 1; total += v; faces += '<span class="die">' + v + "</span>"; }
-        $("rp-fun-out").innerHTML = '<div class="dice-row">' + faces + '</div><p class="note" style="margin:0;text-align:center">Total: <b>' + total + "</b> from " + n + (n === 1 ? " die." : " dice.") + "</p>";
+        var diceRow = mkEl("div", "dice-row"), total = 0;
+        for (var i = 0; i < n; i++) { var v = cryptoIndex(6) + 1; total += v; diceRow.appendChild(mkEl("span", "die", String(v))); }
+        var diceOut = $("rp-fun-out");
+        diceOut.textContent = "";
+        diceOut.appendChild(diceRow);
+        var diceNote = mkEl("p", "note");
+        diceNote.setAttribute("style", "margin:0;text-align:center");
+        diceNote.appendChild(document.createTextNode("Total: "));
+        diceNote.appendChild(mkEl("b", null, String(total)));
+        diceNote.appendChild(document.createTextNode(" from " + n + (n === 1 ? " die." : " dice.")));
+        diceOut.appendChild(diceNote);
       });
 
       /* ============ 23. Countdown timer ============ */
@@ -1076,7 +1096,7 @@
         var diff = target - new Date();
         if (diff <= 0) {
           if (cdTimerId) { clearInterval(cdTimerId); cdTimerId = null; }
-          out.innerHTML = '<div class="big-pick">🎉 The moment has arrived</div><p class="note" style="margin:0;text-align:center">' + fmtDate(target) + " — the countdown has finished.</p>";
+          bigPick(out, "🎉 The moment has arrived", fmtDate(target) + " — the countdown has finished.");
           beep(3);
           return;
         }
