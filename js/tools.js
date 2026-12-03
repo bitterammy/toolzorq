@@ -255,13 +255,11 @@
         var high = parseFloat($("ym-rpm-high").value) || 0;
         if (high < low) { var t = low; low = high; high = t; }
         var mLow = views / 1000 * low, mHigh = views / 1000 * high;
-        $("ym-out").innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + fmtMoney(mLow) + " – " + fmtMoney(mHigh) + '</b><span>Estimated per month</span></div>' +
-          '<div class="stat"><b>' + fmtMoney(mLow * 12) + " – " + fmtMoney(mHigh * 12) + '</b><span>Estimated per year</span></div>' +
-          '<div class="stat"><b>' + fmtMoney(mLow / 30) + " – " + fmtMoney(mHigh / 30) + '</b><span>Estimated per day</span></div>' +
-          "</div>" +
-          '<p class="note" style="margin-bottom:0">Based on ' + fmtNum(views) + " monthly views at $" + low + "–$" + high + " RPM. An estimate for planning only — actual revenue varies and is only exact inside YouTube Studio.</p>";
+        statRow($("ym-out"), [
+          [fmtMoney(mLow) + " – " + fmtMoney(mHigh), "Estimated per month"],
+          [fmtMoney(mLow * 12) + " – " + fmtMoney(mHigh * 12), "Estimated per year"],
+          [fmtMoney(mLow / 30) + " – " + fmtMoney(mHigh / 30), "Estimated per day"]
+        ], "Based on " + fmtNum(views) + " monthly views at $" + low + "–$" + high + " RPM. An estimate for planning only — actual revenue varies and is only exact inside YouTube Studio.");
       });
 
       /* ============ 3. Title & description checker ============ */
@@ -471,13 +469,12 @@
         var next = new Date(at.getFullYear(), dob.getMonth(), dob.getDate());
         if (next < at) next.setFullYear(at.getFullYear() + 1);
         var toNext = Math.round((next - at) / 86400000);
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + y + "y " + m + "m " + d + 'd</b><span>Exact age</span></div>' +
-          '<div class="stat"><b>' + fmtNum(totalDays) + '</b><span>Total days</span></div>' +
-          '<div class="stat"><b>' + fmtNum(totalDays * 24) + '</b><span>Total hours</span></div>' +
-          '<div class="stat"><b>' + (toNext === 0 ? "Today!" : toNext + " days") + '</b><span>Until next birthday</span></div>' +
-          "</div>";
+        statRow(out, [
+          [y + "y " + m + "m " + d + "d", "Exact age"],
+          [fmtNum(totalDays), "Total days"],
+          [fmtNum(totalDays * 24), "Total hours"],
+          [(toNext === 0 ? "Today!" : toNext + " days"), "Until next birthday"]
+        ]);
       });
 
       /* ============ 10. EMI calculator ============ */
@@ -492,14 +489,12 @@
         var emi = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
         var total = emi * n;
         var interest = total - P;
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + fmtNum(emi) + '</b><span>Monthly EMI</span></div>' +
-          '<div class="stat"><b>' + fmtNum(interest) + '</b><span>Total interest</span></div>' +
-          '<div class="stat"><b>' + fmtNum(total) + '</b><span>Total repayment</span></div>' +
-          '<div class="stat"><b>' + n + '</b><span>Monthly payments</span></div>' +
-          "</div>" +
-          '<p class="note" style="margin-bottom:0">Interest is ' + (total ? (interest / total * 100).toFixed(1) : 0) + '% of everything you repay. Bank fees and insurance are not included — check your loan offer for those.</p>';
+        statRow(out, [
+          [fmtNum(emi), "Monthly EMI"],
+          [fmtNum(interest), "Total interest"],
+          [fmtNum(total), "Total repayment"],
+          [n, "Monthly payments"]
+        ], "Interest is " + (total ? (interest / total * 100).toFixed(1) : 0) + "% of everything you repay. Bank fees and insurance are not included — check your loan offer for those.");
       });
 
       /* ============ 11. Percentage calculator ============ */
@@ -577,15 +572,23 @@
         var lo = 18.5 * hM * hM, hi = 24.9 * hM * hM;
         var range = imperial ? (lo / 0.45359237).toFixed(1) + " – " + (hi / 0.45359237).toFixed(1) + " lb" : lo.toFixed(1) + " – " + hi.toFixed(1) + " kg";
         var pct = Math.max(0, Math.min(100, (bmi - 14) / (40 - 14) * 100));
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + bmi.toFixed(1) + '</b><span>Your BMI</span></div>' +
-          '<div class="stat"><b>' + cat + '</b><span>WHO category</span></div>' +
-          '<div class="stat"><b>' + range + '</b><span>Healthy weight for your height</span></div>' +
-          "</div>" +
-          '<div class="meter"><i class="' + cls + '" style="width:' + pct + '%"></i></div>' +
-          '<div class="limit-row"><span>14</span><span>18.5 healthy starts</span><span>25</span><span>30</span><span>40</span></div>' +
-          '<p class="note" style="margin-bottom:0">WHO categories: under 18.5 underweight · 18.5–24.9 healthy · 25–29.9 overweight · 30+ obese. BMI is a general guide — it does not account for muscle, age or body composition, and it is not a diagnosis.</p>';
+        statRow(out, [
+          [bmi.toFixed(1), "Your BMI"],
+          [cat, "WHO category"],
+          [range, "Healthy weight for your height"]
+        ]);
+        var bmiMeter = mkEl("div", "meter");
+        var bmiFill = document.createElement("i");
+        bmiFill.className = cls;
+        bmiFill.setAttribute("style", "width:" + pct + "%");
+        bmiMeter.appendChild(bmiFill);
+        out.appendChild(bmiMeter);
+        var bmiLim = mkEl("div", "limit-row");
+        ["14", "18.5 healthy starts", "25", "30", "40"].forEach(function (t) { bmiLim.appendChild(mkEl("span", null, t)); });
+        out.appendChild(bmiLim);
+        var bmiNote = mkEl("p", "note", "WHO categories: under 18.5 underweight · 18.5–24.9 healthy · 25–29.9 overweight · 30+ obese. BMI is a general guide — it does not account for muscle, age or body composition, and it is not a diagnosis.");
+        bmiNote.setAttribute("style", "margin-bottom:0");
+        out.appendChild(bmiNote);
       }
       $("bmi-go").addEventListener("click", bmiCalc);
       ["bmi-cm", "bmi-kg", "bmi-ft", "bmi-in", "bmi-lb"].forEach(function (id) { $(id).addEventListener("input", bmiCalc); });
@@ -996,14 +999,12 @@
         document.querySelectorAll("#tip-presets button").forEach(function (b) {
           b.setAttribute("aria-pressed", parseFloat(b.getAttribute("data-tip")) === pct ? "true" : "false");
         });
-        $("tip-out").innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + fmtNum(tip) + '</b><span>Tip amount</span></div>' +
-          '<div class="stat"><b>' + fmtNum(total) + '</b><span>Total to pay</span></div>' +
-          '<div class="stat"><b>' + fmtNum(total / people) + '</b><span>Per person (total)</span></div>' +
-          '<div class="stat"><b>' + fmtNum(tip / people) + '</b><span>Per person (tip)</span></div>' +
-          "</div>" +
-          '<p class="note" style="margin-bottom:0">Amounts are in whatever currency your bill is in. Rounding to a friendly total is always appreciated by staff.</p>';
+        statRow($("tip-out"), [
+          [fmtNum(tip), "Tip amount"],
+          [fmtNum(total), "Total to pay"],
+          [fmtNum(total / people), "Per person (total)"],
+          [fmtNum(tip / people), "Per person (tip)"]
+        ], "Amounts are in whatever currency your bill is in. Rounding to a friendly total is always appreciated by staff.");
       }
       ["tip-bill", "tip-pct", "tip-people"].forEach(function (id) { $(id).addEventListener("input", tipUpdate); });
       document.querySelectorAll("#tip-presets button").forEach(function (b) {
@@ -1022,13 +1023,11 @@
         var days = Math.round((b - a) / 86400000);
         var abs = Math.abs(days);
         var weeks = Math.floor(abs / 7), rem = abs % 7;
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + fmtNum(abs) + '</b><span>Total days</span></div>' +
-          '<div class="stat"><b>' + weeks + "w " + rem + 'd</b><span>Weeks + days</span></div>' +
-          '<div class="stat"><b>' + fmtNum(abs * 24) + '</b><span>Total hours</span></div>' +
-          "</div>" +
-          '<p class="note" style="margin-bottom:0">' + (days === 0 ? "Both dates are the same day." : days > 0 ? "The second date is after the first." : "The second date is before the first — counted backwards.") + "</p>";
+        statRow(out, [
+          [fmtNum(abs), "Total days"],
+          [weeks + "w " + rem + "d", "Weeks + days"],
+          [fmtNum(abs * 24), "Total hours"]
+        ], days === 0 ? "Both dates are the same day." : days > 0 ? "The second date is after the first." : "The second date is before the first — counted backwards.");
       });
       $("dc-add-go").addEventListener("click", function () {
         var out = $("dc-add-out"), start = dcParse("dc-start");
@@ -1036,9 +1035,9 @@
         if (!start || isNaN(n)) { showMsg(out, 'Pick a start date and enter a number of days.'); return; }
         var res = new Date(start.getTime());
         res.setDate(res.getDate() + Math.round(n) * parseInt($("dc-dir").value, 10));
-        out.innerHTML =
-          '<div class="stat-row"><div class="stat"><b>' + fmtDate(res) + '</b><span>Resulting date</span></div></div>' +
-          '<p class="note" style="margin-bottom:0">' + Math.abs(Math.round(n)) + " day" + (Math.abs(Math.round(n)) === 1 ? "" : "s") + " " + (parseInt($("dc-dir").value, 10) > 0 ? "after" : "before") + " " + fmtDate(start) + ".</p>";
+        statRow(out, [
+          [fmtDate(res), "Resulting date"]
+        ], Math.abs(Math.round(n)) + " day" + (Math.abs(Math.round(n)) === 1 ? "" : "s") + " " + (parseInt($("dc-dir").value, 10) > 0 ? "after" : "before") + " " + fmtDate(start) + ".");
       });
 
       /* ============ 22. Random picker ============ */
@@ -1083,14 +1082,12 @@
         }
         var sec = Math.floor(diff / 1000);
         var d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + d + '</b><span>Days</span></div>' +
-          '<div class="stat"><b>' + pad2(h) + '</b><span>Hours</span></div>' +
-          '<div class="stat"><b>' + pad2(m) + '</b><span>Minutes</span></div>' +
-          '<div class="stat"><b>' + pad2(s) + '</b><span>Seconds</span></div>' +
-          "</div>" +
-          '<p class="note" style="margin-bottom:0">Counting down to ' + fmtDate(target) + " at " + target.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ".</p>";
+        statRow(out, [
+          [d, "Days"],
+          [pad2(h), "Hours"],
+          [pad2(m), "Minutes"],
+          [pad2(s), "Seconds"]
+        ], "Counting down to " + fmtDate(target) + " at " + target.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ".");
       }
       function cdSetInput(date) {
         $("cd-target").value = date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate()) + "T" + pad2(date.getHours()) + ":" + pad2(date.getMinutes());
@@ -2635,13 +2632,11 @@ function upCalc() {
   var verdict = cmp.cheaper === "tie"
     ? "Both packs cost the same per " + disp + "."
     : "Pack " + cmp.cheaper + " is cheaper by " + upPct(cmp.savingPct) + " per " + disp + ".";
-  out.innerHTML =
-    '<div class="stat-row">' +
-    '<div class="stat"><b>' + upMoney2(upDisplayPrice(perA, unitA)) + " per " + disp + '</b><span>Pack A unit price</span></div>' +
-    '<div class="stat"><b>' + upMoney2(upDisplayPrice(perB, unitB)) + " per " + disp + '</b><span>Pack B unit price</span></div>' +
-    '<div class="stat"><b>' + verdict + '</b><span>Cheaper pack</span></div>' +
-    "</div>" +
-    '<p class="note" style="margin-bottom:0">Pack A: ' + upMoney2(priceA) + " for " + amtA + " " + unitA + " · Pack B: " + upMoney2(priceB) + " for " + amtB + " " + unitB + ". Prices are shown as plain numbers — enter them in any currency.</p>";
+  statRow(out, [
+    [upMoney2(upDisplayPrice(perA, unitA)) + " per " + disp, "Pack A unit price"],
+    [upMoney2(upDisplayPrice(perB, unitB)) + " per " + disp, "Pack B unit price"],
+    [verdict, "Cheaper pack"]
+  ], "Pack A: " + upMoney2(priceA) + " for " + amtA + " " + unitA + " · Pack B: " + upMoney2(priceB) + " for " + amtB + " " + unitB + ". Prices are shown as plain numbers — enter them in any currency.");
 }
 $("up-go").addEventListener("click", upCalc);
 ["up-a-price", "up-a-amount", "up-a-unit", "up-b-price", "up-b-amount", "up-b-unit"].forEach(function (id) {
@@ -2677,13 +2672,11 @@ function timeCalcRun() {
   var total = timeCalcTotal(aH, aM, bH, bM, $("tm-op").value);
   var f = timeCalcFormat(total);
   var opSym = $("tm-op").value === "subtract" ? "−" : "+";
-  out.innerHTML =
-    '<div class="stat-row">' +
-    '<div class="stat"><b>' + f.text + '</b><span>Total (hours and minutes)</span></div>' +
-    '<div class="stat"><b>' + f.decimalText + '</b><span>Decimal hours (payroll)</span></div>' +
-    '<div class="stat"><b>' + f.hours + "h " + f.minutes + 'm</b><span>' + aH + "h " + aM + "m " + opSym + " " + bH + "h " + bM + "m</span></div>" +
-    "</div>" +
-    '<p class="note" style="margin-bottom:0">Minutes carry at 60, not 100 — so 2h 45m + 1h 30m is 4h 15m (4.25 hours), not 3.75.</p>';
+  statRow(out, [
+    [f.text, "Total (hours and minutes)"],
+    [f.decimalText, "Decimal hours (payroll)"],
+    [f.hours + "h " + f.minutes + "m", aH + "h " + aM + "m " + opSym + " " + bH + "h " + bM + "m"]
+  ], "Minutes carry at 60, not 100 — so 2h 45m + 1h 30m is 4h 15m (4.25 hours), not 3.75.");
 }
 $("tm-go").addEventListener("click", timeCalcRun);
 ["tm-a-h", "tm-a-m", "tm-b-h", "tm-b-m"].forEach(function (id) { $(id).addEventListener("input", timeCalcRun); });
@@ -2706,14 +2699,12 @@ timeCalcRun();
           return;
         }
         var r = wageCalc(rate, hours, weeks);
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + wageFmt(r.annual) + '</b><span>Per year</span></div>' +
-          '<div class="stat"><b>' + wageFmt(r.monthly) + '</b><span>Per month</span></div>' +
-          '<div class="stat"><b>' + wageFmt(r.weekly) + '</b><span>Per week</span></div>' +
-          '<div class="stat"><b>' + wageFmt(r.daily) + '</b><span>Per day (5-day week)</span></div>' +
-          "</div>" +
-          '<p class="note" style="margin-bottom:0">Annual pay is rate × hours per week × weeks per year. Amounts are in whatever currency your hourly rate is in — enter the rate in your own currency.</p>';
+        statRow(out, [
+          [wageFmt(r.annual), "Per year"],
+          [wageFmt(r.monthly), "Per month"],
+          [wageFmt(r.weekly), "Per week"],
+          [wageFmt(r.daily), "Per day (5-day week)"]
+        ], "Annual pay is rate × hours per week × weeks per year. Amounts are in whatever currency your hourly rate is in — enter the rate in your own currency.");
       }
       $("wg-go").addEventListener("click", wageUpdate);
       ["wg-rate", "wg-hours", "wg-weeks"].forEach(function (id) { $(id).addEventListener("input", wageUpdate); });
@@ -2781,14 +2772,12 @@ timeCalcRun();
           return;
         }
         var b = bmrCalc(age, sex, cm, kg, act);
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + fmtNum(b.bmr) + '</b><span>BMR — calories at rest</span></div>' +
-          '<div class="stat"><b>' + fmtNum(b.maintain) + '</b><span>Maintain weight</span></div>' +
-          '<div class="stat"><b>' + fmtNum(b.lose) + '</b><span>Lose weight (−500)</span></div>' +
-          '<div class="stat"><b>' + fmtNum(b.gain) + '</b><span>Gain weight (+500)</span></div>' +
-          "</div>" +
-          '<p class="note" style="margin-bottom:0">BMR by the Mifflin-St Jeor equation, multiplied by your activity level. Lose and gain targets are the maintain figure minus or plus about 500 calories a day. This is a general guide, not medical advice — talk to a clinician before starting a diet.</p>';
+        statRow(out, [
+          [fmtNum(b.bmr), "BMR — calories at rest"],
+          [fmtNum(b.maintain), "Maintain weight"],
+          [fmtNum(b.lose), "Lose weight (−500)"],
+          [fmtNum(b.gain), "Gain weight (+500)"]
+        ], "BMR by the Mifflin-St Jeor equation, multiplied by your activity level. Lose and gain targets are the maintain figure minus or plus about 500 calories a day. This is a general guide, not medical advice — talk to a clinician before starting a diet.");
       }
       $("bm-go").addEventListener("click", bmrUpdate);
       ["bm-age", "bm-cm", "bm-kg"].forEach(function (id) { $(id).addEventListener("input", bmrUpdate); });
@@ -2813,12 +2802,10 @@ timeCalcRun();
         var unitWord = unit === "cup" ? "cup" : unit === "tbsp" ? "tablespoon" : "teaspoon";
         var plural = amount === 1 ? "" : "s";
         var ingName = $("cu-ing").options[$("cu-ing").selectedIndex].text.split(" — ")[0];
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + grams.toFixed(1) + ' g</b><span>' + amount + " " + unitWord + plural + " of " + ingName + "</span></div>" +
-          '<div class="stat"><b>' + density.toFixed(0) + ' g</b><span>Per cup of ' + ingName + "</span></div>" +
-          "</div>" +
-          '<p class="note" style="margin-bottom:0">Weights are standard approximations (King Arthur / USDA density data). A cup is 16 tablespoons and 48 teaspoons.</p>';
+        statRow(out, [
+          [grams.toFixed(1) + " g", amount + " " + unitWord + plural + " of " + ingName],
+          [density.toFixed(0) + " g", "Per cup of " + ingName]
+        ], "Weights are standard approximations (King Arthur / USDA density data). A cup is 16 tablespoons and 48 teaspoons.");
       }
       $("cu-go").addEventListener("click", cupsUpdate);
       ["cu-amount"].forEach(function (id) { $(id).addEventListener("input", cupsUpdate); });
@@ -2881,14 +2868,12 @@ timeCalcRun();
         var value = tolaTotal * rate * purity;
         var perGram = rate / 11.6638 * purity;
         var gramsTotal = tolaTotal * 11.6638;
-        out.innerHTML =
-          '<div class="stat-row">' +
-          '<div class="stat"><b>' + gdFmtPKR(value) + ' PKR</b><span>Estimated value</span></div>' +
-          '<div class="stat"><b>' + gdFmtPKR(perGram) + ' PKR</b><span>Per gram (' + karat + 'k)</span></div>' +
-          '<div class="stat"><b>' + gramsTotal.toFixed(1) + ' g</b><span>Total weight</span></div>' +
-          '<div class="stat"><b>' + tolaTotal.toFixed(2) + ' tola</b><span>Total weight</span></div>' +
-          "</div>" +
-          '<p class="note" style="margin-bottom:0">Estimate at the rate you entered — not a live quote. 1 tola = 12 masha = 96 ratti = 11.6638 g. ' + (usedGrams ? "Weight taken from grams; the tola / masha / ratti fields were ignored." : "Purity " + karat + "k = " + (purity * 100).toFixed(1) + "% of the 24k rate.") + "</p>";
+        statRow(out, [
+          [gdFmtPKR(value) + " PKR", "Estimated value"],
+          [gdFmtPKR(perGram) + " PKR", "Per gram (" + karat + "k)"],
+          [gramsTotal.toFixed(1) + " g", "Total weight"],
+          [tolaTotal.toFixed(2) + " tola", "Total weight"]
+        ], "Estimate at the rate you entered — not a live quote. 1 tola = 12 masha = 96 ratti = 11.6638 g. " + (usedGrams ? "Weight taken from grams; the tola / masha / ratti fields were ignored." : "Purity " + karat + "k = " + (purity * 100).toFixed(1) + "% of the 24k rate."));
       }
       $("gd-go").addEventListener("click", gdCalc);
       ["gd-tola", "gd-masha", "gd-ratti", "gd-grams", "gd-rate"].forEach(function (id) { $(id).addEventListener("input", gdCalc); });
@@ -2974,14 +2959,12 @@ timeCalcRun();
           pcBlob = new Blob([res.bytes], { type: "application/pdf" });
           $("pc-download").disabled = false;
           var saved = pcOrigSize > 0 ? Math.round((1 - pcBlob.size / pcOrigSize) * 100) : 0;
-          out.innerHTML =
-            '<div class="stat-row">' +
-            '<div class="stat"><b>' + pcFmtSize(pcOrigSize) + '</b><span>Original size</span></div>' +
-            '<div class="stat"><b>' + pcFmtSize(pcBlob.size) + '</b><span>Compressed size</span></div>' +
-            '<div class="stat"><b>' + saved + '%</b><span>Saved</span></div>' +
-            '<div class="stat"><b>' + res.total + '</b><span>Pages</span></div>' +
-            "</div>" +
-            '<p class="note" style="margin-bottom:0">Pages become images — text is no longer selectable or searchable. Keep your original if you need the text.</p>';
+          statRow(out, [
+            [pcFmtSize(pcOrigSize), "Original size"],
+            [pcFmtSize(pcBlob.size), "Compressed size"],
+            [saved + "%", "Saved"],
+            [res.total, "Pages"]
+          ], "Pages become images — text is no longer selectable or searchable. Keep your original if you need the text.");
         }).catch(function (err) {
           showMsg(out, 'Compression failed — the file may be damaged or password-protected. Try another PDF.');
         });
@@ -3082,13 +3065,11 @@ timeCalcRun();
           $("pm-download").disabled = false;
           var total = 0;
           pmFiles.forEach(function (f) { total += f.pages; });
-          out.innerHTML =
-            '<div class="stat-row">' +
-            '<div class="stat"><b>' + pmFiles.length + '</b><span>Files merged</span></div>' +
-            '<div class="stat"><b>' + total + '</b><span>Total pages</span></div>' +
-            '<div class="stat"><b>' + pmFmtSize(pmMergedBlob.size) + '</b><span>Merged file size</span></div>' +
-            "</div>" +
-            '<p class="note" style="margin-bottom:0">Merged in the order shown above. Press Download merged PDF to save it as merged.pdf.</p>';
+          statRow(out, [
+            [pmFiles.length, "Files merged"],
+            [total, "Total pages"],
+            [pmFmtSize(pmMergedBlob.size), "Merged file size"]
+          ], "Merged in the order shown above. Press Download merged PDF to save it as merged.pdf.");
         }).catch(function () {
           showMsg(out, 'Merging failed — one of the files may be damaged or password-protected. Try removing it and merging again.');
         });
